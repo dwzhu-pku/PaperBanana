@@ -315,6 +315,11 @@ Thanks to all contributors who helped improve PaperBanana, whether through code,
       <td align="center" valign="top" width="16.66%"><a href="https://cloudgpu.app"><img src="https://avatars.githubusercontent.com/u/129925370?v=4&size=100" width="100px" height="100px" alt="CloudGPU"/><br /><sub><b>CloudGPU</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=mrhy7176" title="Code">💻</a></td>
       <td align="center" valign="top" width="16.66%"><a href="https://github.com/prodmanpd"><img src="https://avatars.githubusercontent.com/u/63293651?v=4&size=100" width="100px" height="100px" alt="Prodman Devokadev"/><br /><sub><b>Prodman Devokadev</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=prodmanpd" title="Code">💻</a></td>
       <td align="center" valign="top" width="16.66%"><a href="http://knowhy.co"><img src="https://avatars.githubusercontent.com/u/194148385?v=4&size=100" width="100px" height="100px" alt="knowhy"/><br /><sub><b>knowhy</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=knowhycodata" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/al-global-tech"><img src="https://avatars.githubusercontent.com/u/155616440?v=4&size=100" width="100px" height="100px" alt="AL Global"/><br /><sub><b>AL Global</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=al-global-tech" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="16.66%"><a href="https://aimlapi.com/gh"><img src="https://avatars.githubusercontent.com/u/227839683?v=4&size=100" width="100px" height="100px" alt="Stan"/><br /><sub><b>Stan</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=Lookoff-AIMLAPI" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://trymorse.ai"><img src="https://avatars.githubusercontent.com/u/345026845?v=4&size=100" width="100px" height="100px" alt="Morse"/><br /><sub><b>Morse</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=askmorse" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
