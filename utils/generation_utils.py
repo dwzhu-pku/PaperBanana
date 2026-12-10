@@ -64,6 +64,10 @@ api_route_client = None
 runcrate_client = None
 cloudgpu_client = None
 teamorouter_client = None
+llmtr_client = None
+martllm_client = None
+morse_client = None
+aimlapi_client = None
 local_openai_client = None
 ollama_client = None
 
@@ -233,7 +237,7 @@ def reinitialize_clients():
     global openrouter_client, openrouter_api_key
     global orcarouter_client, orcarouter_api_key
     global atlascloud_client, api_route_client, runcrate_client, cloudgpu_client
-    global teamorouter_client
+    global teamorouter_client, llmtr_client, martllm_client, morse_client, aimlapi_client
     global local_openai_client, ollama_client
 
     initialized = []
@@ -378,6 +382,82 @@ def reinitialize_clients():
         initialized.append("TeamoRouter")
     else:
         teamorouter_client = None
+
+    llmtr_api_key = get_config_val(
+        "api_keys", "llmtr_api_key", "LLMTR_API_KEY", ""
+    )
+    if llmtr_api_key:
+        llmtr_base_url = get_config_val(
+            "base_urls",
+            "llmtr_base_url",
+            "LLMTR_BASE_URL",
+            "https://llmtr.com/v1",
+        )
+        llmtr_client = AsyncOpenAI(
+            base_url=llmtr_base_url.rstrip("/"),
+            api_key=llmtr_api_key,
+        )
+        print("Initialized LLMTR Client with API Key")
+        initialized.append("LLMTR")
+    else:
+        llmtr_client = None
+
+    martllm_api_key = get_config_val(
+        "api_keys", "martllm_api_key", "MARTLLM_API_KEY", ""
+    )
+    if martllm_api_key:
+        martllm_base_url = get_config_val(
+            "base_urls",
+            "martllm_base_url",
+            "MARTLLM_BASE_URL",
+            "https://api.martllm.com/v1",
+        )
+        martllm_client = AsyncOpenAI(
+            base_url=martllm_base_url.rstrip("/"),
+            api_key=martllm_api_key,
+        )
+        print("Initialized MartLLM Client with API Key")
+        initialized.append("MartLLM")
+    else:
+        martllm_client = None
+
+    morse_api_key = get_config_val(
+        "api_keys", "morse_api_key", "MORSE_API_KEY", ""
+    )
+    if morse_api_key:
+        morse_base_url = get_config_val(
+            "base_urls",
+            "morse_base_url",
+            "MORSE_BASE_URL",
+            "https://inference.trymorse.ai/v1",
+        )
+        morse_client = AsyncOpenAI(
+            base_url=morse_base_url.rstrip("/"),
+            api_key=morse_api_key,
+        )
+        print("Initialized Morse Client with API Key")
+        initialized.append("Morse")
+    else:
+        morse_client = None
+
+    aimlapi_api_key = get_config_val(
+        "api_keys", "aimlapi_api_key", "AIMLAPI_API_KEY", ""
+    )
+    if aimlapi_api_key:
+        aimlapi_base_url = get_config_val(
+            "base_urls",
+            "aimlapi_base_url",
+            "AIMLAPI_BASE_URL",
+            "https://api.aimlapi.com/v1",
+        )
+        aimlapi_client = AsyncOpenAI(
+            base_url=aimlapi_base_url.rstrip("/"),
+            api_key=aimlapi_api_key,
+        )
+        print("Initialized AI/ML API Client with API Key")
+        initialized.append("AI/ML API")
+    else:
+        aimlapi_client = None
 
     local_openai_client = _make_local_text_client("local", require_base_url=False)
     if local_openai_client is not None:
@@ -1410,7 +1490,9 @@ async def call_model_with_retry_async(
     Routing rules:
       1. Explicit prefix overrides: "atlas/" -> Atlas Cloud, "api-route/" -> API Route,
          "runcrate/" -> Runcrate, "cloudgpu/" -> CloudGPU,
-         "teamorouter/" -> TeamoRouter, "litellm/" -> LiteLLM SDK,
+         "teamorouter/" -> TeamoRouter, "llmtr/" -> LLMTR,
+         "martllm/" -> MartLLM, "morse/" -> Morse,
+         "aimlapi/" -> AI/ML API, "litellm/" -> LiteLLM SDK,
          "local/" and "ollama/" -> local OpenAI-compatible text endpoints,
          "openrouter/" -> OpenRouter, "orcarouter/" -> OrcaRouter,
          "claude-" -> Anthropic,
@@ -1475,6 +1557,46 @@ async def call_model_with_retry_async(
             raise RuntimeError(
                 "TeamoRouter client is not initialized. Set TEAMOROUTER_API_KEY "
                 "or configure api_keys.teamorouter_api_key."
+            )
+    elif model_name.startswith("llmtr/"):
+        provider = "llmtr"
+        actual_model = model_name[len("llmtr/") :]
+        if not actual_model:
+            raise ValueError("LLMTR model id cannot be empty")
+        if llmtr_client is None:
+            raise RuntimeError(
+                "LLMTR client is not initialized. Set LLMTR_API_KEY "
+                "or configure api_keys.llmtr_api_key."
+            )
+    elif model_name.startswith("martllm/"):
+        provider = "martllm"
+        actual_model = model_name[len("martllm/") :]
+        if not actual_model:
+            raise ValueError("MartLLM model id cannot be empty")
+        if martllm_client is None:
+            raise RuntimeError(
+                "MartLLM client is not initialized. Set MARTLLM_API_KEY "
+                "or configure api_keys.martllm_api_key."
+            )
+    elif model_name.startswith("morse/"):
+        provider = "morse"
+        actual_model = model_name[len("morse/") :]
+        if not actual_model:
+            raise ValueError("Morse model id cannot be empty")
+        if morse_client is None:
+            raise RuntimeError(
+                "Morse client is not initialized. Set MORSE_API_KEY "
+                "or configure api_keys.morse_api_key."
+            )
+    elif model_name.startswith("aimlapi/"):
+        provider = "aimlapi"
+        actual_model = model_name[len("aimlapi/") :]
+        if not actual_model:
+            raise ValueError("AI/ML API model id cannot be empty")
+        if aimlapi_client is None:
+            raise RuntimeError(
+                "AI/ML API client is not initialized. Set AIMLAPI_API_KEY "
+                "or configure api_keys.aimlapi_api_key."
             )
     elif local_text is not None:
         kind, actual_model = local_text
@@ -1546,13 +1668,20 @@ async def call_model_with_retry_async(
             provider_name="LiteLLM",
         )
 
-    if provider in ("atlascloud", "api_route", "runcrate", "cloudgpu", "teamorouter", "local_text"):
+    if provider in (
+        "atlascloud", "api_route", "runcrate", "cloudgpu", "teamorouter",
+        "llmtr", "martllm", "morse", "aimlapi", "local_text",
+    ):
         compatible_client, compatible_name = {
             "atlascloud": (atlascloud_client, "Atlas Cloud"),
             "api_route": (api_route_client, "API Route"),
             "runcrate": (runcrate_client, "Runcrate"),
             "cloudgpu": (cloudgpu_client, "CloudGPU"),
             "teamorouter": (teamorouter_client, "TeamoRouter"),
+            "llmtr": (llmtr_client, "LLMTR"),
+            "martllm": (martllm_client, "MartLLM"),
+            "morse": (morse_client, "Morse"),
+            "aimlapi": (aimlapi_client, "AI/ML API"),
             "local_text": (local_text_client, local_text_name),
         }[provider]
         return await call_openai_with_retry_async(

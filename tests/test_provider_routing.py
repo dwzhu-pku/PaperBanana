@@ -25,6 +25,10 @@ CLIENT_GLOBALS = (
     "runcrate_client",
     "cloudgpu_client",
     "teamorouter_client",
+    "llmtr_client",
+    "martllm_client",
+    "morse_client",
+    "aimlapi_client",
     "local_openai_client",
     "ollama_client",
 )
