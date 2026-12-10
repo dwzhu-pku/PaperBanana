@@ -323,6 +323,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Lookoff-AIMLAPI",
+      "name": "Stan",
+      "avatar_url": "https://avatars.githubusercontent.com/u/227839683?v=4",
+      "profile": "https://aimlapi.com/gh",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs"
