@@ -332,6 +332,33 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "al-global-tech",
+      "name": "AL Global",
+      "avatar_url": "https://avatars.githubusercontent.com/u/155616440?v=4",
+      "profile": "https://github.com/al-global-tech",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "Lookoff-AIMLAPI",
+      "name": "Stan",
+      "avatar_url": "https://avatars.githubusercontent.com/u/227839683?v=4",
+      "profile": "https://aimlapi.com/gh",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "askmorse",
+      "name": "Morse",
+      "avatar_url": "https://avatars.githubusercontent.com/u/345026845?v=4",
+      "profile": "https://trymorse.ai",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs"
