@@ -323,6 +323,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "knowhycodata",
+      "name": "knowhy",
+      "avatar_url": "https://avatars.githubusercontent.com/u/194148385?v=4",
+      "profile": "http://knowhy.co",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs"
