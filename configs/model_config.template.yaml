@@ -35,6 +35,7 @@ api_keys:
   martllm_api_key: "" # Or MARTLLM_API_KEY. Set model_name to "martllm/<model>" to use MartLLM, e.g. "martllm/deepseek/deepseek-v4-flash".
   morse_api_key: "" # Or MORSE_API_KEY. Set model_name to "morse/<model>" to use Morse, e.g. "morse/deepseek/deepseek-v4.1-flash".
   aimlapi_api_key: "" # Or AIMLAPI_API_KEY. Set model_name to "aimlapi/<model>" to use AI/ML API, e.g. "aimlapi/google/gemini-3.8-flash".
+  atlara_api_key: "" # Or ATLARA_API_KEY. Set model_name to "atlara/<model>" to use Atlara, e.g. "atlara/DeepSeek-V4.1-Flash".
   local_openai_api_key: "" # Optional for local/<model>. Defaults to "local".
   ollama_api_key: "" # Optional for ollama/<model>. Defaults to "ollama".
   litellm_api_key: "" # Optional for litellm/<provider>/<model> (text and image), e.g. "litellm/vertex_ai/gemini-3-pro-image-preview". Leave empty to use that provider's own env credentials. Needs: pip install "litellm>=1.97.0,<1.106.0".
@@ -49,6 +50,7 @@ base_urls:
   martllm_base_url: "https://api.martllm.com/v1" # Or MARTLLM_BASE_URL.
   morse_base_url: "https://inference.trymorse.ai/v1" # Or MORSE_BASE_URL.
   aimlapi_base_url: "https://api.aimlapi.com/v1" # Or AIMLAPI_BASE_URL.
+  atlara_base_url: "https://api.atlara.ai/v1" # Or ATLARA_BASE_URL.
   # Text-only OpenAI-compatible servers. Image agents reject local/ and ollama/.
   local_openai_base_url: "" # Required for local/<model>, e.g. "http://127.0.0.1:8000/v1"
   ollama_base_url: "" # Optional override; ollama/<model> defaults to http://localhost:11434/v1

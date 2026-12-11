@@ -68,6 +68,7 @@ llmtr_client = None
 martllm_client = None
 morse_client = None
 aimlapi_client = None
+atlara_client = None
 local_openai_client = None
 ollama_client = None
 
@@ -238,6 +239,7 @@ def reinitialize_clients():
     global orcarouter_client, orcarouter_api_key
     global atlascloud_client, api_route_client, runcrate_client, cloudgpu_client
     global teamorouter_client, llmtr_client, martllm_client, morse_client, aimlapi_client
+    global atlara_client
     global local_openai_client, ollama_client
 
     initialized = []
@@ -458,6 +460,25 @@ def reinitialize_clients():
         initialized.append("AI/ML API")
     else:
         aimlapi_client = None
+
+    atlara_api_key = get_config_val(
+        "api_keys", "atlara_api_key", "ATLARA_API_KEY", ""
+    )
+    if atlara_api_key:
+        atlara_base_url = get_config_val(
+            "base_urls",
+            "atlara_base_url",
+            "ATLARA_BASE_URL",
+            "https://api.atlara.ai/v1",
+        )
+        atlara_client = AsyncOpenAI(
+            base_url=atlara_base_url.rstrip("/"),
+            api_key=atlara_api_key,
+        )
+        print("Initialized Atlara Client with API Key")
+        initialized.append("Atlara")
+    else:
+        atlara_client = None
 
     local_openai_client = _make_local_text_client("local", require_base_url=False)
     if local_openai_client is not None:
@@ -1492,7 +1513,8 @@ async def call_model_with_retry_async(
          "runcrate/" -> Runcrate, "cloudgpu/" -> CloudGPU,
          "teamorouter/" -> TeamoRouter, "llmtr/" -> LLMTR,
          "martllm/" -> MartLLM, "morse/" -> Morse,
-         "aimlapi/" -> AI/ML API, "litellm/" -> LiteLLM SDK,
+         "aimlapi/" -> AI/ML API, "atlara/" -> Atlara,
+         "litellm/" -> LiteLLM SDK,
          "local/" and "ollama/" -> local OpenAI-compatible text endpoints,
          "openrouter/" -> OpenRouter, "orcarouter/" -> OrcaRouter,
          "claude-" -> Anthropic,
@@ -1598,6 +1620,16 @@ async def call_model_with_retry_async(
                 "AI/ML API client is not initialized. Set AIMLAPI_API_KEY "
                 "or configure api_keys.aimlapi_api_key."
             )
+    elif model_name.startswith("atlara/"):
+        provider = "atlara"
+        actual_model = model_name[len("atlara/") :]
+        if not actual_model:
+            raise ValueError("Atlara model id cannot be empty")
+        if atlara_client is None:
+            raise RuntimeError(
+                "Atlara client is not initialized. Set ATLARA_API_KEY "
+                "or configure api_keys.atlara_api_key."
+            )
     elif local_text is not None:
         kind, actual_model = local_text
         if not actual_model:
@@ -1670,7 +1702,7 @@ async def call_model_with_retry_async(
 
     if provider in (
         "atlascloud", "api_route", "runcrate", "cloudgpu", "teamorouter",
-        "llmtr", "martllm", "morse", "aimlapi", "local_text",
+        "llmtr", "martllm", "morse", "aimlapi", "atlara", "local_text",
     ):
         compatible_client, compatible_name = {
             "atlascloud": (atlascloud_client, "Atlas Cloud"),
@@ -1682,6 +1714,7 @@ async def call_model_with_retry_async(
             "martllm": (martllm_client, "MartLLM"),
             "morse": (morse_client, "Morse"),
             "aimlapi": (aimlapi_client, "AI/ML API"),
+            "atlara": (atlara_client, "Atlara"),
             "local_text": (local_text_client, local_text_name),
         }[provider]
         return await call_openai_with_retry_async(
