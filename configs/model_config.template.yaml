@@ -31,6 +31,9 @@ api_keys:
   runcrate_api_key: "" # Set model_name to "runcrate/<model>" to use Runcrate, e.g. "runcrate/deepseek-ai/DeepSeek-V4.1-Flash".
   cloudgpu_api_key: "" # Or CLOUDGPU_API_KEY. Set model_name to "cloudgpu/<model>" to use CloudGPU, e.g. "cloudgpu/deepseek-v4-flash".
   teamorouter_api_key: "" # Or TEAMOROUTER_API_KEY. Set model_name to "teamorouter/<model>" to use TeamoRouter, e.g. "teamorouter/deepseek-v4-flash".
+  # For text and vision chat, set model_name to "cheaper-inference/gpt-5.4-mini".
+  # Keep image_model_name on a separate image generation provider.
+  cheaper_inference_api_key: "" # Or set CHEAPER_INFERENCE_API_KEY.
   llmtr_api_key: "" # Or LLMTR_API_KEY. Set model_name to "llmtr/<model>" to use LLMTR, e.g. "llmtr/qwen/qwen3.8-flash".
   martllm_api_key: "" # Or MARTLLM_API_KEY. Set model_name to "martllm/<model>" to use MartLLM, e.g. "martllm/deepseek/deepseek-v4-flash".
   morse_api_key: "" # Or MORSE_API_KEY. Set model_name to "morse/<model>" to use Morse, e.g. "morse/deepseek/deepseek-v4.1-flash".
