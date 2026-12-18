@@ -25,6 +25,7 @@ CLIENT_GLOBALS = (
     "runcrate_client",
     "cloudgpu_client",
     "teamorouter_client",
+    "cheaper_inference_client",
     "llmtr_client",
     "martllm_client",
     "morse_client",
@@ -66,6 +67,35 @@ class ProviderRoutingTests(unittest.IsolatedAsyncioTestCase):
     def tearDown(self) -> None:
         for name, value in self._saved.items():
             setattr(generation_utils, name, value)
+
+    def test_cheaper_inference_key_is_separate_and_can_be_removed(self) -> None:
+        with patch.dict("os.environ", {"CHEAPER_INFERENCE_API_KEY": "test-key"}, clear=True), \
+                patch.object(generation_utils, "model_config", {}), \
+                patch.object(generation_utils, "AsyncOpenAI") as client:
+            self.assertIn("Cheaper Inference", generation_utils.reinitialize_clients())
+            client.assert_any_call(base_url="https://api.cheaperinference.com/v1", api_key="test-key")
+            with patch.dict("os.environ", {}, clear=True):
+                generation_utils.reinitialize_clients()
+                self.assertIsNone(generation_utils.cheaper_inference_client)
+
+    async def test_cheaper_inference_is_explicit_and_preserves_model_id(self) -> None:
+        generation_utils.openrouter_client = object()
+        generation_utils.cheaper_inference_client = object()
+        with patch.object(generation_utils, "call_openai_with_retry_async", new=AsyncMock(return_value=["ok"])) as call:
+            result = await generation_utils.call_model_with_retry_async(
+                "cheaper-inference/gpt-5.4-mini", [{"type": "text", "text": "hello"}], _text_config()
+            )
+        self.assertEqual(result, ["ok"])
+        self.assertIs(call.await_args.kwargs["client"], generation_utils.cheaper_inference_client)
+        self.assertEqual(call.await_args.kwargs["model_name"], "gpt-5.4-mini")
+        self.assertEqual(call.await_args.kwargs["provider_name"], "Cheaper Inference")
+
+    async def test_cheaper_inference_rejects_missing_model_or_key(self) -> None:
+        generation_utils.openai_client = object()
+        with self.assertRaisesRegex(ValueError, "model id"):
+            await generation_utils.call_model_with_retry_async("cheaper-inference/ ", [], _text_config())
+        with self.assertRaisesRegex(RuntimeError, "CHEAPER_INFERENCE_API_KEY"):
+            await generation_utils.call_model_with_retry_async("cheaper-inference/gpt-5.4-mini", [], _text_config())
 
     def test_local_text_prefixes_are_the_single_source(self) -> None:
         self.assertEqual(generation_utils._LOCAL_TEXT_PREFIXES, ("local/", "ollama/"))
