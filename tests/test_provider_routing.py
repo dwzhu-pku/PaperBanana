@@ -29,6 +29,10 @@ CLIENT_GLOBALS = (
     "martllm_client",
     "morse_client",
     "aimlapi_client",
+    "worldrouter_client",
+    "nodecode_client",
+    "atlara_client",
+    "hopscotch_client",
     "local_openai_client",
     "ollama_client",
 )
