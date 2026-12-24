@@ -65,6 +65,7 @@ runcrate_client = None
 cloudgpu_client = None
 teamorouter_client = None
 llmtr_client = None
+cheaper_inference_client = None
 martllm_client = None
 morse_client = None
 aimlapi_client = None
@@ -136,6 +137,7 @@ def _make_local_text_client(kind: str, *, require_base_url: bool):
 
 def _client_for_local_text(kind: str):
     """Reuse the initialized client, or build one for this text call."""
+    global cheaper_inference_client
     global local_openai_client, ollama_client
     current = ollama_client if kind == "ollama" else local_openai_client
     if current is not None:
@@ -382,6 +384,18 @@ def reinitialize_clients():
         initialized.append("TeamoRouter")
     else:
         teamorouter_client = None
+
+    cheaper_inference_key = get_config_val(
+        "api_keys", "cheaper_inference_api_key", "CHEAPER_INFERENCE_API_KEY"
+    )
+    if cheaper_inference_key:
+        cheaper_inference_client = AsyncOpenAI(
+            base_url="https://api.cheaperinference.com/v1",
+            api_key=cheaper_inference_key,
+        )
+        initialized.append("Cheaper Inference")
+    else:
+        cheaper_inference_client = None
 
     llmtr_api_key = get_config_val(
         "api_keys", "llmtr_api_key", "LLMTR_API_KEY", ""
@@ -1490,6 +1504,7 @@ async def call_model_with_retry_async(
     Routing rules:
       1. Explicit prefix overrides: "atlas/" -> Atlas Cloud, "api-route/" -> API Route,
          "runcrate/" -> Runcrate, "cloudgpu/" -> CloudGPU,
+         "cheaper-inference/" -> Cheaper Inference,
          "teamorouter/" -> TeamoRouter, "llmtr/" -> LLMTR,
          "martllm/" -> MartLLM, "morse/" -> Morse,
          "aimlapi/" -> AI/ML API, "litellm/" -> LiteLLM SDK,
@@ -1557,6 +1572,15 @@ async def call_model_with_retry_async(
             raise RuntimeError(
                 "TeamoRouter client is not initialized. Set TEAMOROUTER_API_KEY "
                 "or configure api_keys.teamorouter_api_key."
+            )
+    elif model_name.startswith("cheaper-inference/"):
+        provider = "cheaper_inference"
+        actual_model = model_name[len("cheaper-inference/") :].strip()
+        if not actual_model:
+            raise ValueError("Cheaper Inference model id cannot be empty")
+        if cheaper_inference_client is None:
+            raise RuntimeError(
+                "Set CHEAPER_INFERENCE_API_KEY or configure api_keys.cheaper_inference_api_key."
             )
     elif model_name.startswith("llmtr/"):
         provider = "llmtr"
@@ -1670,7 +1694,7 @@ async def call_model_with_retry_async(
 
     if provider in (
         "atlascloud", "api_route", "runcrate", "cloudgpu", "teamorouter",
-        "llmtr", "martllm", "morse", "aimlapi", "local_text",
+        "cheaper_inference", "llmtr", "martllm", "morse", "aimlapi", "local_text",
     ):
         compatible_client, compatible_name = {
             "atlascloud": (atlascloud_client, "Atlas Cloud"),
@@ -1678,6 +1702,7 @@ async def call_model_with_retry_async(
             "runcrate": (runcrate_client, "Runcrate"),
             "cloudgpu": (cloudgpu_client, "CloudGPU"),
             "teamorouter": (teamorouter_client, "TeamoRouter"),
+            "cheaper_inference": (cheaper_inference_client, "Cheaper Inference"),
             "llmtr": (llmtr_client, "LLMTR"),
             "martllm": (martllm_client, "MartLLM"),
             "morse": (morse_client, "Morse"),
