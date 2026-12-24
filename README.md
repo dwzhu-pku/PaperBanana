@@ -320,6 +320,7 @@ Thanks to all contributors who helped improve PaperBanana, whether through code,
     <tr>
       <td align="center" valign="top" width="16.66%"><a href="https://aimlapi.com/gh"><img src="https://avatars.githubusercontent.com/u/227839683?v=4&size=100" width="100px" height="100px" alt="Stan"/><br /><sub><b>Stan</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=Lookoff-AIMLAPI" title="Code">💻</a></td>
       <td align="center" valign="top" width="16.66%"><a href="https://trymorse.ai"><img src="https://avatars.githubusercontent.com/u/345026845?v=4&size=100" width="100px" height="100px" alt="Morse"/><br /><sub><b>Morse</b></sub></a><br /><a href="https://github.com/dwzhu-pku/PaperBanana/commits?author=askmorse" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/techagentzz"><img src="https://avatars.githubusercontent.com/u/209571057?v=4&size=100" width="100px" height="100px" alt="techagentzz"/><br /><sub><b>techagentzz</b></sub></a><br /><a href="#ideas-techagentzz" title="Ideas, Planning, & Feedback">🤔</a></td>
     </tr>
   </tbody>
 </table>
