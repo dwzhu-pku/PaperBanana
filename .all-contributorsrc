@@ -368,6 +368,42 @@
       "contributions": [
         "ideas"
       ]
+    },
+    {
+      "login": "Opgeek-1",
+      "name": "Wendy",
+      "avatar_url": "https://avatars.githubusercontent.com/u/173865771?v=4",
+      "profile": "https://github.com/Opgeek-1",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "ThomShark",
+      "name": "ThomShark",
+      "avatar_url": "https://avatars.githubusercontent.com/u/134332456?v=4",
+      "profile": "https://github.com/ThomShark",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "sachinkrgarg",
+      "name": "sachinkrgarg",
+      "avatar_url": "https://avatars.githubusercontent.com/u/49068714?v=4",
+      "profile": "https://github.com/sachinkrgarg",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "robpalumbowow",
+      "name": "robpalumbowow",
+      "avatar_url": "https://avatars.githubusercontent.com/u/288336356?v=4",
+      "profile": "https://github.com/robpalumbowow",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs"
