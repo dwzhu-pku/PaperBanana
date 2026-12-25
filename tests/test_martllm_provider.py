@@ -63,5 +63,78 @@ class MartLLMProviderTests(unittest.IsolatedAsyncioTestCase):
             )
 
 
+    async def test_martllm_image_prefix_routes_to_images_endpoint(self) -> None:
+        generate = AsyncMock(
+            return_value=SimpleNamespace(data=[SimpleNamespace(b64_json="aW1n", url=None)])
+        )
+        self.generation_utils.martllm_client = SimpleNamespace(
+            images=SimpleNamespace(generate=generate)
+        )
+        # An explicit martllm/ model wins over a configured OpenRouter client.
+        self.generation_utils.openrouter_client = SimpleNamespace()
+
+        result = await self.generation_utils.dispatch_image_generation(
+            "martllm/venice/nano-banana-pro",
+            prompt="unused when contents carry text",
+            contents=[
+                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}},
+                {"type": "text", "text": "Make the arrows thicker"},
+            ],
+            system_prompt="You draw academic figures.",
+            temperature=1.0,
+            aspect_ratio="21:9",
+            image_size="2k",
+            gemini_config_args={},
+            max_attempts=1,
+            retry_delay=0,
+        )
+
+        self.assertEqual(["aW1n"], result)
+        kwargs = generate.await_args.kwargs
+        self.assertEqual("venice/nano-banana-pro", kwargs["model"])
+        self.assertEqual("You draw academic figures.\n\nMake the arrows thicker", kwargs["prompt"])
+        self.assertEqual("b64_json", kwargs["response_format"])
+        self.assertEqual(
+            {
+                "aspect_ratio": "21:9",
+                "resolution": "2K",
+                "input_images": ["data:image/jpeg;base64,QUJD"],
+            },
+            kwargs["extra_body"],
+        )
+
+    async def test_martllm_image_refusal_is_not_retried(self) -> None:
+        refusal = Exception("model not found")
+        refusal.status_code = 404
+        generate = AsyncMock(side_effect=refusal)
+        self.generation_utils.martllm_client = SimpleNamespace(
+            images=SimpleNamespace(generate=generate)
+        )
+
+        result = await self.generation_utils.call_martllm_image_generation_with_retry_async(
+            "venice/no-such-model",
+            [{"type": "text", "text": "a diagram"}],
+            {"aspect_ratio": "1:1", "image_size": "1k"},
+            max_attempts=5,
+            retry_delay=0,
+        )
+
+        self.assertEqual(["Error"], result)
+        self.assertEqual(1, generate.await_count)
+
+    async def test_martllm_image_prefix_requires_credentials(self) -> None:
+        self.generation_utils.martllm_client = None
+        with self.assertRaisesRegex(RuntimeError, "MARTLLM_API_KEY"):
+            await self.generation_utils.dispatch_image_generation(
+                "martllm/venice/nano-banana-pro",
+                prompt="a diagram",
+                contents=[],
+                system_prompt="",
+                temperature=1.0,
+                aspect_ratio="1:1",
+                image_size="1k",
+                gemini_config_args={},
+            )
+
 if __name__ == "__main__":
     unittest.main()

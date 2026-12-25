@@ -32,7 +32,7 @@ api_keys:
   cloudgpu_api_key: "" # Or CLOUDGPU_API_KEY. Set model_name to "cloudgpu/<model>" to use CloudGPU, e.g. "cloudgpu/deepseek-v4-flash".
   teamorouter_api_key: "" # Or TEAMOROUTER_API_KEY. Set model_name to "teamorouter/<model>" to use TeamoRouter, e.g. "teamorouter/deepseek-v4-flash".
   llmtr_api_key: "" # Or LLMTR_API_KEY. Set model_name to "llmtr/<model>" to use LLMTR, e.g. "llmtr/qwen/qwen3.8-flash".
-  martllm_api_key: "" # Or MARTLLM_API_KEY. Set model_name to "martllm/<model>" to use MartLLM, e.g. "martllm/deepseek/deepseek-v4-flash".
+  martllm_api_key: "" # Or MARTLLM_API_KEY. Set model_name to "martllm/<model>" to use MartLLM, e.g. "martllm/deepseek/deepseek-v4-flash". Pictures too: image_gen_model_name="martllm/venice/nano-banana-pro".
   morse_api_key: "" # Or MORSE_API_KEY. Set model_name to "morse/<model>" to use Morse, e.g. "morse/deepseek/deepseek-v4.1-flash".
   aimlapi_api_key: "" # Or AIMLAPI_API_KEY. Set model_name to "aimlapi/<model>" to use AI/ML API, e.g. "aimlapi/google/gemini-3.8-flash".
   worldrouter_api_key: "" # Or WORLDROUTER_API_KEY. Set model_name to "worldrouter/<model>" to use WorldRouter, e.g. "worldrouter/claude-sonnet-5-5".

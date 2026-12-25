@@ -1315,6 +1315,127 @@ async def call_orcarouter_image_generation_with_retry_async(
     )
 
 
+MARTLLM_PREFIX = "martllm/"
+# A request MartLLM refuses (bad model id, unknown option, no key, no balance)
+# fails the same way on every retry, so it is not retried.
+_MARTLLM_NON_RETRYABLE_STATUS = frozenset({400, 401, 402, 403, 404, 422})
+
+
+def _split_martllm_image_model(model_name: str):
+    """Return the MartLLM model id for martllm/<maker>/<model>, else None."""
+    stripped = (model_name or "").strip()
+    if not stripped.lower().startswith(MARTLLM_PREFIX):
+        return None
+    actual_model = stripped[len(MARTLLM_PREFIX) :].strip()
+    if not actual_model:
+        raise ValueError("MartLLM model id cannot be empty")
+    return actual_model
+
+
+def _martllm_image_request(model_name, contents, config):
+    """Build one POST /v1/images/generations body from the shared content list.
+
+    Text parts become the prompt (after the system prompt, as the router path
+    sends both); base64 pictures go in ``input_images`` as data URIs, so the
+    polish step edits the picture it was given.
+    """
+    texts = []
+    pictures = []
+    for part in _convert_to_openai_format(contents or []):
+        if part.get("type") == "text" and part.get("text"):
+            texts.append(part["text"])
+        elif part.get("type") == "image_url":
+            url = part.get("image_url", {}).get("url")
+            if url:
+                pictures.append(url)
+    prompt = "\n\n".join(texts) or config.get("prompt", "")
+    system_prompt = config.get("system_prompt", "")
+    if system_prompt:
+        prompt = f"{system_prompt}\n\n{prompt}" if prompt else system_prompt
+
+    body = {
+        "model": model_name,
+        "prompt": prompt,
+        "n": 1,
+        "response_format": "b64_json",
+    }
+    if config.get("aspect_ratio"):
+        body["aspect_ratio"] = config["aspect_ratio"]
+    if config.get("image_size"):
+        body["resolution"] = str(config["image_size"]).upper()
+    if pictures:
+        body["input_images"] = pictures
+    return body
+
+
+async def _martllm_image_b64(item, client):
+    """Return the picture of one ``data`` item as base64."""
+    b64_data = getattr(item, "b64_json", None)
+    if b64_data:
+        return b64_data
+    url = getattr(item, "url", None) or ""
+    if url.startswith("data:image"):
+        return url.split(",", 1)[1] if "," in url else None
+    if not url.startswith("https://"):
+        return None
+    # Finished-file links on the API host need the key; never send it elsewhere.
+    headers = {}
+    if httpx.URL(url).host == httpx.URL(str(client.base_url)).host:
+        headers["Authorization"] = f"Bearer {client.api_key}"
+    async with httpx.AsyncClient(timeout=300, follow_redirects=True) as http:
+        resp = await http.get(url, headers=headers)
+    resp.raise_for_status()
+    return base64.b64encode(resp.content).decode("ascii")
+
+
+async def call_martllm_image_generation_with_retry_async(
+    model_name, contents, config, max_attempts=5, retry_delay=30, error_context=""
+):
+    """
+    ASYNC: Make one picture with MartLLM's POST /v1/images/generations.
+
+    ``model_name`` is the MartLLM model id without the ``martllm/`` prefix,
+    e.g. ``venice/nano-banana-pro``. ``aspect_ratio`` and ``image_size``
+    (1k/2k/4k) are sent as the model's ``aspect_ratio`` and ``resolution``.
+    """
+    if martllm_client is None:
+        raise RuntimeError(
+            "MartLLM client is not initialized. Set MARTLLM_API_KEY "
+            "or configure api_keys.martllm_api_key."
+        )
+    body = _martllm_image_request(model_name, contents, config)
+    extra_body = {k: v for k, v in body.items() if k not in ("model", "prompt", "n", "response_format")}
+    context_msg = f" for {error_context}" if error_context else ""
+
+    for attempt in range(max_attempts):
+        try:
+            response = await martllm_client.images.generate(
+                model=body["model"],
+                prompt=body["prompt"],
+                n=1,
+                response_format="b64_json",
+                extra_body=extra_body,
+            )
+            if response.data:
+                b64_data = await _martllm_image_b64(response.data[0], martllm_client)
+                if b64_data:
+                    return [b64_data]
+            print(f"[Warning]: MartLLM image generation returned no image{context_msg}, retrying...")
+        except Exception as e:
+            status = getattr(e, "status_code", None)
+            if status in _MARTLLM_NON_RETRYABLE_STATUS:
+                print(f"Error: MartLLM refused image model {model_name}{context_msg}: {e}")
+                return ["Error"]
+            print(
+                f"MartLLM image gen attempt {attempt + 1} for {model_name} failed{context_msg}: {e}."
+            )
+        if attempt < max_attempts - 1:
+            await asyncio.sleep(min(retry_delay * (2 ** attempt), 60))
+
+    print(f"Error: All {max_attempts} attempts failed{context_msg}")
+    return ["Error"]
+
+
 def _litellm_is_gemini_image_model(model_name: str) -> bool:
     """Gemini image models (AI Studio or Vertex AI) take a native imageConfig.
 
@@ -1494,7 +1615,24 @@ async def dispatch_image_generation(
     OrcaRouter because it historically only chose OpenRouter or Gemini.
     An explicit ``litellm/`` model goes through the LiteLLM SDK first, so
     ``litellm/openai/gpt-image-1`` is not mistaken for the OpenAI client path.
+    An explicit ``martllm/`` model (e.g. ``martllm/venice/nano-banana-pro``)
+    goes to MartLLM's image endpoint the same way, whatever else is configured.
     """
+    martllm_model = _split_martllm_image_model(model_name)
+    if martllm_model is not None:
+        return await call_martllm_image_generation_with_retry_async(
+            model_name=martllm_model,
+            contents=contents,
+            config={
+                "prompt": prompt,
+                "system_prompt": system_prompt,
+                "aspect_ratio": aspect_ratio,
+                "image_size": image_size,
+            },
+            max_attempts=max_attempts,
+            retry_delay=retry_delay,
+        )
+
     if _split_litellm_prefix(model_name) is not None:
         return await call_litellm_image_generation_with_retry_async(
             model_name=model_name,
