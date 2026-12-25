@@ -24,6 +24,7 @@ import base64, io, asyncio
 from PIL import Image
 
 from utils import generation_utils
+from utils.retriever_prefilter import TfidfPrefilter
 from .base_agent import BaseAgent
 
 
@@ -33,13 +34,15 @@ class RetrieverAgent(BaseAgent):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.model_name = self.exp_config.main_model_name
+        self._prefilter = None
+        self._prefilter_version = None
         
         # Task-specific configurations
         if self.exp_config.task_name == "plot":
             self.system_prompt = PLOT_RETRIEVER_AGENT_SYSTEM_PROMPT
             self.task_config = {
                 "task_name": "plot",
-                "ref_limit": None,  # No limit for plots
+                "prefilter_limit": None,  # Send every plot to the LLM
                 "target_labels": ["Visual Intent", "Raw Data"],
                 "candidate_labels": ["Plot ID", "Visual Intent", "Raw Data"],
                 "candidate_type": "Plot",
@@ -50,7 +53,7 @@ class RetrieverAgent(BaseAgent):
             self.system_prompt = DIAGRAM_RETRIEVER_AGENT_SYSTEM_PROMPT
             self.task_config = {
                 "task_name": "diagram",
-                "ref_limit": 200,  # Limit to first 200
+                "prefilter_limit": 50,  # Send only the 50 most similar to the LLM
                 "target_labels": ["Caption", "Methodology section"],
                 "candidate_labels": ["Diagram ID", "Caption", "Methodology section"],
                 "candidate_type": "Diagram",
@@ -138,6 +141,19 @@ class RetrieverAgent(BaseAgent):
         sample_size = min(10, len(id_list))
         return random.sample(id_list, sample_size) if sample_size > 0 else []
     
+    def _get_prefilter(self, ref_file) -> TfidfPrefilter:
+        """Return the index for ref_file, rebuilding it only when the file changes.
+
+        Building takes seconds, and dev_retriever runs one retrieval per sample.
+        """
+        stat = ref_file.stat()
+        version = (stat.st_mtime_ns, stat.st_size)
+        if self._prefilter_version != version:
+            with open(ref_file, "r", encoding="utf-8") as f:
+                self._prefilter = TfidfPrefilter(json.load(f))
+            self._prefilter_version = version
+        return self._prefilter
+
     async def _retrieve_and_parse(self, data: Dict[str, Any], cfg: dict) -> list:
         """Call retrieval model and parse results"""
         content = str(data["content"])
@@ -145,10 +161,14 @@ class RetrieverAgent(BaseAgent):
         
         user_prompt = f"**Target Input**\n- {cfg['target_labels'][0]}: {visual_intent}\n- {cfg['target_labels'][1]}: {content}\n\n**Candidate Pool**\n"
         
-        with open(self.exp_config.work_dir / f"data/PaperBananaBench/{cfg['task_name']}/ref.json", "r", encoding="utf-8") as f:
-            candidate_pool = json.load(f)
-            if cfg["ref_limit"]:
-                candidate_pool = candidate_pool[:cfg["ref_limit"]]
+        ref_file = self.exp_config.work_dir / f"data/PaperBananaBench/{cfg['task_name']}/ref.json"
+        if cfg["prefilter_limit"]:
+            candidate_pool = self._get_prefilter(ref_file).query(
+                visual_intent, content, cfg["prefilter_limit"]
+            )
+        else:
+            with open(ref_file, "r", encoding="utf-8") as f:
+                candidate_pool = json.load(f)
         
         for idx, item in enumerate(candidate_pool):
             user_prompt += f"Candidate {cfg['candidate_type']} {idx+1}:\n"
@@ -211,7 +231,7 @@ To help the AI learn how to generate appropriate diagrams, we use a **few-shot l
 
 You will receive:
 - **Target Input:** The methodology section and caption of the diagram we need to generate
-- **Candidate Pool:** ~200 existing diagrams (each with methodology and caption)
+- **Candidate Pool:** Existing diagrams (each with methodology and caption), prefiltered from a larger reference set by text similarity to the target
 
 You must select the **Top 10 candidates** that would be most helpful as examples for teaching the AI how to draw the target diagram.
 
