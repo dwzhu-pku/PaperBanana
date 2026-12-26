@@ -39,6 +39,7 @@ api_keys:
   nodecode_api_key: "" # Or NODECODE_API_KEY. Set model_name to "nodecode/<model>" to use Nodecode, e.g. "nodecode/nodecode-cyber-v1".
   atlara_api_key: "" # Or ATLARA_API_KEY. Set model_name to "atlara/<model>" to use Atlara, e.g. "atlara/DeepSeek-V4.1-Flash".
   hopscotch_api_key: "" # Or HOPSCOTCH_API_KEY. Set model_name to "hopscotch/<provider>/<model>" to use Hopscotch, e.g. "hopscotch/z-ai/glm-5.3". Text only.
+  ainestra_api_key: "" # Or AINESTRA_API_KEY. Set model_name to "ainestra/<model>" (or "ainestra/<route_slug>/<model>") to use Ainestra Cloud, e.g. "ainestra/deepseek-v4-pro". Text only.
   local_openai_api_key: "" # Optional for local/<model>. Defaults to "local".
   ollama_api_key: "" # Optional for ollama/<model>. Defaults to "ollama".
   litellm_api_key: "" # Optional for litellm/<provider>/<model> (text and image), e.g. "litellm/vertex_ai/gemini-3-pro-image-preview". Leave empty to use that provider's own env credentials. Needs: pip install "litellm>=1.97.0,<1.106.0".
@@ -57,6 +58,7 @@ base_urls:
   nodecode_base_url: "https://api.nodecode.ai/v1" # Or NODECODE_BASE_URL.
   atlara_base_url: "https://api.atlara.ai/v1" # Or ATLARA_BASE_URL.
   hopscotch_base_url: "https://api.hopscotchlabs.ai/v1" # Or HOPSCOTCH_BASE_URL.
+  ainestra_base_url: "https://api.ainestracloud.com/v1" # Or AINESTRA_BASE_URL.
   # Text-only OpenAI-compatible servers. Image agents reject local/ and ollama/.
   local_openai_base_url: "" # Required for local/<model>, e.g. "http://127.0.0.1:8000/v1"
   ollama_base_url: "" # Optional override; ollama/<model> defaults to http://localhost:11434/v1
