@@ -89,14 +89,14 @@ class AinestraProviderTests(unittest.IsolatedAsyncioTestCase):
             new=AsyncMock(return_value=expected),
         ) as call:
             result = await self.generation_utils.call_model_with_retry_async(
-                "ainestra/claude-max/claude-fable-5",
+                "ainestra/glm/glm-5.2",
                 [{"type": "text", "text": "hello"}],
                 config,
             )
 
         self.assertEqual(expected, result)
         self.assertEqual(
-            "claude-max/claude-fable-5", call.await_args.kwargs["model_name"]
+            "glm/glm-5.2", call.await_args.kwargs["model_name"]
         )
         self.assertIs(client, call.await_args.kwargs["client"])
         self.assertEqual("Ainestra Cloud", call.await_args.kwargs["provider_name"])
