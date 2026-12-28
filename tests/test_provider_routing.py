@@ -33,6 +33,7 @@ CLIENT_GLOBALS = (
     "nodecode_client",
     "atlara_client",
     "hopscotch_client",
+    "voight_client",
     "local_openai_client",
     "ollama_client",
 )

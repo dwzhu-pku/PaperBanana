@@ -72,6 +72,7 @@ worldrouter_client = None
 nodecode_client = None
 atlara_client = None
 hopscotch_client = None
+voight_client = None
 local_openai_client = None
 ollama_client = None
 
@@ -243,6 +244,7 @@ def reinitialize_clients():
     global atlascloud_client, api_route_client, runcrate_client, cloudgpu_client
     global teamorouter_client, llmtr_client, martllm_client, morse_client, aimlapi_client
     global worldrouter_client, nodecode_client, atlara_client, hopscotch_client
+    global voight_client
     global local_openai_client, ollama_client
 
     initialized = []
@@ -539,6 +541,25 @@ def reinitialize_clients():
         initialized.append("Hopscotch")
     else:
         hopscotch_client = None
+
+    voight_api_key = get_config_val(
+        "api_keys", "voight_api_key", "VOIGHT_API_KEY", ""
+    )
+    if voight_api_key:
+        voight_base_url = get_config_val(
+            "base_urls",
+            "voight_base_url",
+            "VOIGHT_BASE_URL",
+            "https://gateway.voight.xyz/v1",
+        )
+        voight_client = AsyncOpenAI(
+            base_url=voight_base_url.rstrip("/"),
+            api_key=voight_api_key,
+        )
+        print("Initialized Voight Client with API Key")
+        initialized.append("Voight")
+    else:
+        voight_client = None
 
     local_openai_client = _make_local_text_client("local", require_base_url=False)
     if local_openai_client is not None:
@@ -1575,7 +1596,8 @@ async def call_model_with_retry_async(
          "martllm/" -> MartLLM, "morse/" -> Morse,
          "aimlapi/" -> AI/ML API, "worldrouter/" -> WorldRouter,
          "nodecode/" -> Nodecode, "atlara/" -> Atlara,
-         "hopscotch/" -> Hopscotch, "litellm/" -> LiteLLM SDK,
+         "hopscotch/" -> Hopscotch, "voight/" -> Voight,
+         "litellm/" -> LiteLLM SDK,
          "local/" and "ollama/" -> local OpenAI-compatible text endpoints,
          "openrouter/" -> OpenRouter, "orcarouter/" -> OrcaRouter,
          "claude-" -> Anthropic,
@@ -1721,6 +1743,16 @@ async def call_model_with_retry_async(
                 "Hopscotch client is not initialized. Set HOPSCOTCH_API_KEY "
                 "or configure api_keys.hopscotch_api_key."
             )
+    elif model_name.startswith("voight/"):
+        provider = "voight"
+        actual_model = model_name[len("voight/") :]
+        if not actual_model:
+            raise ValueError("Voight model id cannot be empty")
+        if voight_client is None:
+            raise RuntimeError(
+                "Voight client is not initialized. Set VOIGHT_API_KEY "
+                "or configure api_keys.voight_api_key."
+            )
     elif local_text is not None:
         kind, actual_model = local_text
         if not actual_model:
@@ -1794,7 +1826,7 @@ async def call_model_with_retry_async(
     if provider in (
         "atlascloud", "api_route", "runcrate", "cloudgpu", "teamorouter",
         "llmtr", "martllm", "morse", "aimlapi", "worldrouter",
-        "nodecode", "atlara", "hopscotch", "local_text",
+        "nodecode", "atlara", "hopscotch", "voight", "local_text",
     ):
         compatible_client, compatible_name = {
             "atlascloud": (atlascloud_client, "Atlas Cloud"),
@@ -1810,6 +1842,7 @@ async def call_model_with_retry_async(
             "nodecode": (nodecode_client, "Nodecode"),
             "atlara": (atlara_client, "Atlara"),
             "hopscotch": (hopscotch_client, "Hopscotch"),
+            "voight": (voight_client, "Voight"),
             "local_text": (local_text_client, local_text_name),
         }[provider]
         return await call_openai_with_retry_async(
