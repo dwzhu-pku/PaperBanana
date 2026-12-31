@@ -72,6 +72,7 @@ worldrouter_client = None
 nodecode_client = None
 atlara_client = None
 hopscotch_client = None
+anubisrouter_client = None
 local_openai_client = None
 ollama_client = None
 
@@ -243,6 +244,7 @@ def reinitialize_clients():
     global atlascloud_client, api_route_client, runcrate_client, cloudgpu_client
     global teamorouter_client, llmtr_client, martllm_client, morse_client, aimlapi_client
     global worldrouter_client, nodecode_client, atlara_client, hopscotch_client
+    global anubisrouter_client
     global local_openai_client, ollama_client
 
     initialized = []
@@ -539,6 +541,25 @@ def reinitialize_clients():
         initialized.append("Hopscotch")
     else:
         hopscotch_client = None
+
+    anubisrouter_api_key = get_config_val(
+        "api_keys", "anubisrouter_api_key", "ANUBIS_ROUTER_API_KEY", ""
+    )
+    if anubisrouter_api_key:
+        anubisrouter_base_url = get_config_val(
+            "base_urls",
+            "anubisrouter_base_url",
+            "ANUBIS_ROUTER_BASE_URL",
+            "https://api.anubisrouter.com/v1",
+        )
+        anubisrouter_client = AsyncOpenAI(
+            base_url=anubisrouter_base_url.rstrip("/"),
+            api_key=anubisrouter_api_key,
+        )
+        print("Initialized Anubis Router Client with API Key")
+        initialized.append("Anubis Router")
+    else:
+        anubisrouter_client = None
 
     local_openai_client = _make_local_text_client("local", require_base_url=False)
     if local_openai_client is not None:
@@ -1575,7 +1596,8 @@ async def call_model_with_retry_async(
          "martllm/" -> MartLLM, "morse/" -> Morse,
          "aimlapi/" -> AI/ML API, "worldrouter/" -> WorldRouter,
          "nodecode/" -> Nodecode, "atlara/" -> Atlara,
-         "hopscotch/" -> Hopscotch, "litellm/" -> LiteLLM SDK,
+         "hopscotch/" -> Hopscotch, "anubisrouter/" -> Anubis Router,
+         "litellm/" -> LiteLLM SDK,
          "local/" and "ollama/" -> local OpenAI-compatible text endpoints,
          "openrouter/" -> OpenRouter, "orcarouter/" -> OrcaRouter,
          "claude-" -> Anthropic,
@@ -1721,6 +1743,16 @@ async def call_model_with_retry_async(
                 "Hopscotch client is not initialized. Set HOPSCOTCH_API_KEY "
                 "or configure api_keys.hopscotch_api_key."
             )
+    elif model_name.startswith("anubisrouter/"):
+        provider = "anubisrouter"
+        actual_model = model_name[len("anubisrouter/") :]
+        if not actual_model:
+            raise ValueError("Anubis Router model id cannot be empty")
+        if anubisrouter_client is None:
+            raise RuntimeError(
+                "Anubis Router client is not initialized. Set ANUBIS_ROUTER_API_KEY "
+                "or configure api_keys.anubisrouter_api_key."
+            )
     elif local_text is not None:
         kind, actual_model = local_text
         if not actual_model:
@@ -1794,7 +1826,7 @@ async def call_model_with_retry_async(
     if provider in (
         "atlascloud", "api_route", "runcrate", "cloudgpu", "teamorouter",
         "llmtr", "martllm", "morse", "aimlapi", "worldrouter",
-        "nodecode", "atlara", "hopscotch", "local_text",
+        "nodecode", "atlara", "hopscotch", "anubisrouter", "local_text",
     ):
         compatible_client, compatible_name = {
             "atlascloud": (atlascloud_client, "Atlas Cloud"),
@@ -1810,6 +1842,7 @@ async def call_model_with_retry_async(
             "nodecode": (nodecode_client, "Nodecode"),
             "atlara": (atlara_client, "Atlara"),
             "hopscotch": (hopscotch_client, "Hopscotch"),
+            "anubisrouter": (anubisrouter_client, "Anubis Router"),
             "local_text": (local_text_client, local_text_name),
         }[provider]
         return await call_openai_with_retry_async(
